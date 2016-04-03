@@ -13,7 +13,7 @@
 
 В первую очередь, библиотеке предназначена для автоматической установки cron-задач в некоторой системе.
 
-* [Job](doc/Job.md) - отдельная задача
-* [JobList](doc/JobList.md) - список задач
-* [Setter](doc/Setter.md) - установка crontab-файла
-* [Crontab](doc/Crontab.md) - задачи в некоторой системе
+* [Job](doc/Job) - отдельная задача
+* [JobList](doc/JobList) - список задач
+* [Setter](doc/Setter) - установка crontab-файла
+* [Crontab](doc/Crontab) - задачи в некоторой системе
