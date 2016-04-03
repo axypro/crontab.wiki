@@ -7,22 +7,22 @@ $setter = Setter::getSystemInstance();
 echo $setter->get();
 ```
 
-Returns the crontab for the current user.
-Or of another user (need root permission):
+Возвращает содержимое crontab-файла для текущего пользователя.
+
+Или другого пользователя (нужны права root):
 
 ```php
 echo $setter->get('root');
 ```
 
-And set:
+Установка содержимого crontab.
+Полностью затирает текущее содержимое:
 
 ```php
 $setter->set('* * * * * command');
 ```
 
-Replaces the entire crontab-file.
-
-For another user:
+Для другого пользователя:
 
 ```php
 $setter->set('* * * * * command', 'git');

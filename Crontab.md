@@ -1,16 +1,15 @@
-# Crontab of some system
+# Crontab некоторой системы
 
-Suppose there is a certain system (most likely it is a site).
-
-The site engine provides CLI-interface:
+Предположим, есть некая система, например, сайт.
+Его движок предоставляет интерфейс командной строк для запуска внутренних задач:
 
 ```
 $ ./cli.php install db
 ```
 
-Some of the CLI-tasks must be run by the CRON: garbage collection, statistic counting, log parsing and etc.
+Некоторые из таких CLI-задач могут выполняться по CRON'у: сборка мусора, подсчёт статистики, обработка логов и т.п.
 
-Example of crontab file:
+Пример CRON'а для такого сайта:
 
 ```
 10 * * * * cd /path/to/site && ./cli.php garbage > /dev/null 2>&1
@@ -18,19 +17,19 @@ Example of crontab file:
 0 */2 * * * cd /path/to/site && ./cli.php statistic > /dev/null 2>&1
 ```
 
-Most tasks run from one user (owner of the site directory) but may be necessary and root:
+Большинство задач запускается от имени одного пользователя (хозяина каталога с сайтом), но в некоторых случаях может быть необходим root:
 
 ```
 0 * * * * indexer --all --rotate
 ```
 
-And these systems on a single server can be many (all of them will share the same crontab file).
+И таких сайтов может быть несколько на одном сервере (и все они могут разделять один и тот же crontab-файл).
 
-Library allows to describe all this in the config and save at the right time (usually at deploy).
+Библиотека позволяет описывать cron-задачи для каждой системы в её внутренней конфигурации и устанавливать их в нужное время (обычно при деплое).
 
-## Config
+## Конфигурация
 
-The config for the above example:
+Конфиг для вышеприведённого примера:
 
 ```php
 [
@@ -51,7 +50,7 @@ The config for the above example:
 ];
 ```
 
-## Save
+## Установка задач
 
 ```php
 use axy\crontab\Crontab;
@@ -61,65 +60,64 @@ $crontab = new Crontab($config);
 $crontab->save();
 ```
 
-This script save crontab for `git` and `root` users from config.
-Tasks are written in a specific block of a file.
-And each time overwritten once they.
-Without affecting tasks not related to the site.
+Этот скрипт устанавливает cron-задачи для пользователей `git` и `root`.
+Для каждого сайта выделяется отдельный блок внутри crontab и перезаписывается только он.
+Задачи не относящиеся к этому сайту не затрагиваются.
 
-To write crontab files of all users need to run the script as root.
+Чтобы иметь возможность устанавливать задачи для произвольных пользователей, скрипт нужно запускать из под root'а.
 
-Or `$crontab->save(false)` write to crontab only default user (`git` in the example).
+Вызов `$crontab->save(false)` установит задачи только для дефолтного пользователя (`git` в примере).
 
-The method returns TRUE if the crontab has been modified.
+Метод `save()` возвращает `TRUE` если список задач был изменён по сравнению с теми, что были записаны раньше.
 
-## List
+## Список
 
-Or, you can simply print all the tasks to the console.
-And then enter them manually.
+Либо, можно просто вывести все задачи в консоль, а потом вручную скопировать в `crontab -e`.
 
 ```php
 $crontab->getAllUsers();
 ```
 
-Returns the list: `user name => crontab content`.
+Возвращает список `user name => crontab content`.
 
-## Format of Config
+## Формат конфигурации
 
-All properties is optional.
+Все поля не обязательны
 
 ##### user
 
-The default user.
-Specified for `crontab` in the option `-u`.
-Need for execution from the root.
+Пользователь по умолчанию.
+Указывается для утилиты `crontab` в опции `-u`.
+Может требовать привилегий root'а.
 
 ##### dir
 
-The root dir of the system.
-If not specified a job do not contain `cd ... && `.
+Корневой каталог системы (сайта).
+Тот где лежит точка входа в консоль.
+Если не указан, то задача не будет содержать `cd ... && `.
 
 ##### cli
 
-The CLI-script (path relative to the `dir`).
+CLI-скрипт (путь относительно `dir`).
 
 ##### name
 
-The name of the system.
-To identify blocks within a crontab file.
+Имя системы.
+Используется для идентификации нужных блоков внутри crontab-файла.
 
 ##### redirect
 
-The output redirect, appended to the end.
-`/dev/null 2>&1` by default.
+Перенаправление вывода, добавляемое в конце.
+По умолчанию `/dev/null 2>&1`.
 
 ##### jobs
 
-The array of jobs.
-Format description see below.
+Список задач.
+Формат описан ниже.
 
-## Job Format
+## Формат определения задачи
 
-Short syntax: `$task => $time`.
+Краткий синтаксис: `$task => $time`.
 
 ```php
 $jobs = [
@@ -127,7 +125,7 @@ $jobs = [
 ];
 ```
 
-Similarly to
+Аналогичен следующему:
 
 ```php
 $jobs = [
@@ -137,7 +135,7 @@ $jobs = [
 ];
 ```
 
-Converted into:
+Преобразовывается в:
 
 ```
 0 0 * * * cd {dir} && {cli} logs > {redirect}
@@ -145,20 +143,20 @@ Converted into:
 
 ##### time
 
-The time for running.
-Has the extended format (see below).
+Время запуска.
+Поддерживает расширенный формат (см. ниже).
 
-Required field.
+Обязательное поле.
 
 ##### user
 
-The owner of crontab.
-By default `$config['user']`.
+Пользователь от которого следует запускать задачу.
+По умолчанию `$config['user']`.
 
 ##### full
 
-The full command.
-If this field is specified all other fields are ignored.
+Полная команда.
+Если это поле указано, все остальные поля игнорируются.
 
 ```php
 $jobs = [
@@ -172,34 +170,34 @@ $jobs = [
 
 ##### command
 
-The CLI-command of the site.
-By default used the key of the array element.
+CLI-задача для сайта.
+Если не указана, используется ключ этой задачи из массива `jobs`.
 
 ##### comment
 
-Just a comment for job (added to crontab before the job).
+Комментарий к задаче (записывается в crontab перед самой задачей).
 
 ##### redirect
 
-Output redirect.
-By default used `$config['redirect']`.
+Перенаправление вывода.
+По умолчанию используется `$config['redirect']`.
 
-Can be disabled by `NULL`.
+Может быть отключён с помощью `NULL`.
 
-## Extended format of time
+## Расширенный формат времени
 
-All expressions are case insensitive.
+Все выражения нечувствительны к регистру:
 
-* `1 2 3 4 5` - standard cron expression.
-* `1 2` - short expression, expands to `1 2 * * *`.
-* `in 3:30` - the current time for every day `30 3 * * *`.
-* `every` - every minute (`* * * * *`).
-* `every 2 minutes` - (`*/2 * * * *`). Can be used `m`, `min`, `minute` and `minutes`
-* `every 5m + 1` - every 5 minutes with offset 1 (`1/5 * * * *`)
-* `every 5m offset 1` - can be used `+` or `offset`
-* `every 2h` - (`0 */2 * * *`). Can be user `h`, `hour` or `hours`.
+* `1 2 3 4 5` - стандартное выражение
+* `1 2` - короткое выражение, расширяется до `1 2 * * *`.
+* `in 3:30` - текущее время для каждого дня `30 3 * * *`.
+* `every` - каждую минуту (`* * * * *`).
+* `every 2 minutes` - (`*/2 * * * *`). Можно использовать `m`, `min`, `minute` и `minutes`
+* `every 5m + 1` - каждые 5 минут со смещением в 1 (`1/5 * * * *`)
+* `every 5m offset 1` - можно использовать `+` или `offset`
+* `every 2h` - (`0 */2 * * *`). Можно использовать `h`, `hour` или `hours`.
 * `every 2 hours in 10 min` - (`10 */2 * * *`).
 * `every 5h offset 2 in 10m` - (`10 2/5 * * *`).
-* `every hour` - every hour (`0 * * * *`).
-* `every hour in 10m` - every hour (`10 * * * *`).
-* empty string is `every`
+* `every hour` - каждый час (`0 * * * *`).
+* `every hour in 10m` - каждый час в 10 минут (`10 * * * *`).
+* пустая строка аналогична `every`
